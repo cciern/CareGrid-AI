@@ -207,8 +207,16 @@ export default function HomePage() {
       });
 
       if (!response.ok) {
-        const err = (await response.json()) as { error?: string };
-        throw new Error(err.error || "Voice generation failed");
+        let errorMessage = "Voice generation failed";
+        const contentType = response.headers.get("content-type") || "";
+        if (contentType.includes("application/json")) {
+          const err = (await response.json()) as { error?: string; detail?: string };
+          errorMessage = err.error || err.detail || errorMessage;
+        } else {
+          const errText = await response.text();
+          if (errText.trim()) errorMessage = errText;
+        }
+        throw new Error(errorMessage);
       }
 
       const blob = await response.blob();

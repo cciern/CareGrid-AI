@@ -4,6 +4,14 @@ type VoiceRequest = {
   text: string;
 };
 
+function normalizeVoiceId(raw: string | undefined): string {
+  const fallback = "EXAVITQu4vr4xnSDxMaL";
+  const value = raw?.trim();
+  if (!value) return fallback;
+  // ElevenLabs voice IDs are URL-path safe tokens; guard against malformed values.
+  return /^[A-Za-z0-9_-]+$/.test(value) ? value : fallback;
+}
+
 export async function POST(request: Request) {
   const payload = (await request.json()) as VoiceRequest;
   const text = payload.text?.trim();
@@ -20,12 +28,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const voiceId = process.env.ELEVENLABS_VOICE_ID || "EXAVITQu4vr4xnSDxMaL";
-  const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+  const voiceId = normalizeVoiceId(process.env.ELEVENLABS_VOICE_ID);
+  const modelId = (process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2").trim();
+  const endpoint = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`;
 
-  const elevenResponse = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
-    {
+  let elevenResponse: Response;
+  try {
+    elevenResponse = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -41,8 +50,18 @@ export async function POST(request: Request) {
           use_speaker_boost: true,
         },
       }),
-    },
-  );
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "Unknown fetch failure";
+    return NextResponse.json(
+      {
+        error:
+          "Failed to reach ElevenLabs. Check ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID format, and deployment network access.",
+        detail,
+      },
+      { status: 502 },
+    );
+  }
 
   if (!elevenResponse.ok) {
     const errorBody = await elevenResponse.text();
