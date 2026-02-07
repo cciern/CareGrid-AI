@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { ChatRequest, ChatResponse } from "@/lib/types";
 
 type ChatFacility = ChatRequest["facilities"][number];
+type ChatFacilityWithDistance = ChatFacility & { distanceKm: number };
 
 type LocationPoint = {
   name: string;
@@ -86,6 +87,187 @@ function isLikelyNoise(message: string): boolean {
     hasAnyTerm(normalized, INGEST_TERMS) ||
     hasAnyTerm(normalized, REFERRAL_TERMS);
   return !hasKnownIntent && tokens.length <= 2 && lettersOnly.length <= 6;
+}
+
+function deterministicFallback(params: {
+  payload: ChatRequest;
+  message: string;
+  needsCSection: boolean;
+  needsFootSurgery: boolean;
+  needsInfectious: boolean;
+  needsOxygen: boolean;
+  asksRisk: boolean;
+  asksIngest: boolean;
+  location: LocationPoint | null;
+  candidates: ChatFacility[] | ChatFacilityWithDistance[];
+  reasoning: string[];
+  callToAction: string[];
+}): ChatResponse {
+  const {
+    needsCSection,
+    needsFootSurgery,
+    needsInfectious,
+    needsOxygen,
+    asksRisk,
+    location,
+    candidates,
+    reasoning,
+    callToAction,
+  } = params;
+
+  if (!candidates.length) {
+    return {
+      answer: "I could not find a strong facility match for that request in the current dataset.",
+      reasoning: unique([
+        ...reasoning,
+        "No candidate facility passed the current capability + overlay + location constraints.",
+      ]),
+      callToAction: unique([
+        ...callToAction,
+        "Relax one filter (overlay or location) and retry.",
+        "Trigger manual verification to fill capability gaps for this pathway.",
+      ]).slice(0, 6),
+    };
+  }
+
+  const topCandidates = candidates.slice(0, 3);
+  const candidateList = topCandidates.map((facility) => `${facility.name} (${facility.city})`).join(", ");
+  const mergedCallToAction = [...callToAction];
+  if (topCandidates.length > 0) {
+    mergedCallToAction.push(...topCandidates[0].callToAction.slice(0, 2));
+  }
+  if (mergedCallToAction.length === 0) {
+    mergedCallToAction.push("Review evidence and verify high-acuity claims before referral routing.");
+    mergedCallToAction.push("Generate a referral plan: stabilization center -> definitive care -> follow-up clinic.");
+  }
+  const intentLabel = needsCSection
+    ? "emergency C-section"
+    : needsFootSurgery
+      ? "foot surgery"
+      : needsInfectious
+        ? "infectious-disease support"
+        : needsOxygen
+          ? "oxygen-supported care"
+          : asksRisk
+            ? "risk triage"
+            : "referral planning";
+
+  const locationLabel = location ? ` near ${toTitle(location.name)}` : "";
+  return {
+    answer: `Best current ${intentLabel} options${locationLabel}: ${candidateList}.`,
+    reasoning: unique(reasoning),
+    callToAction: unique(mergedCallToAction).slice(0, 6),
+  };
+}
+
+async function callOpenAI(params: {
+  question: string;
+  selectedOverlay: string;
+  location: LocationPoint | null;
+  candidates: Array<ChatFacility | ChatFacilityWithDistance>;
+}): Promise<ChatResponse> {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      answer:
+        "LLM chat is not enabled because OPENAI_API_KEY is not configured on the server. Set it and redeploy to activate agentic chat.",
+      reasoning: [
+        "This deployment can run in a deterministic mode without OpenAI.",
+        "For the hackathon MVP agentic experience, OPENAI_API_KEY must be present at runtime.",
+      ],
+      callToAction: [
+        "Set OPENAI_API_KEY in Vercel Production env vars for virtue-idp-explorer.",
+        "Redeploy once so the serverless function picks up the new environment variable.",
+      ],
+    };
+  }
+
+  const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
+  const baseUrl = process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1";
+
+  const input = {
+    question: params.question,
+    overlay: params.selectedOverlay,
+    location: params.location,
+    candidates: params.candidates.slice(0, 12),
+  };
+
+  const system = [
+    "You are Virtue Planner Agent for NGO field ops.",
+    "Goal: recommend referral options and next actions using ONLY the provided candidate facility evidence.",
+    "Be conservative. If evidence is missing, say so and propose verification steps.",
+    "Always include citations in reasoning bullets using the format (doc:anchor). Use snippets when helpful.",
+    "Return STRICT JSON with keys: answer (string), reasoning (array of strings), callToAction (array of strings). No extra keys.",
+    "Do not provide medical advice; provide coordination and verification guidance.",
+  ].join("\n");
+
+  const user = [
+    "Planner question:",
+    params.question,
+    "",
+    "Candidate facilities (JSON):",
+    JSON.stringify(input, null, 2),
+  ].join("\n");
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      response_format: { type: "json_object" },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    return {
+      answer: "Agent chat failed to reach OpenAI successfully.",
+      reasoning: [
+        `OpenAI request failed with status ${response.status}.`,
+        errorText.slice(0, 500),
+      ],
+      callToAction: [
+        "Confirm OPENAI_API_KEY is valid and has billing enabled.",
+        "Try again with fewer facilities or a more specific question.",
+      ],
+    };
+  }
+
+  const data = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const content = data.choices?.[0]?.message?.content?.trim() || "";
+  try {
+    const parsed = JSON.parse(content) as ChatResponse;
+    if (!parsed.answer || !Array.isArray(parsed.reasoning) || !Array.isArray(parsed.callToAction)) {
+      throw new Error("Invalid JSON shape");
+    }
+    return {
+      answer: String(parsed.answer),
+      reasoning: parsed.reasoning.map((x) => String(x)).slice(0, 10),
+      callToAction: parsed.callToAction.map((x) => String(x)).slice(0, 10),
+    };
+  } catch {
+    return {
+      answer: "Agent chat produced an invalid response format.",
+      reasoning: [
+        "The model did not return valid JSON despite JSON-mode request.",
+        content.slice(0, 500),
+      ],
+      callToAction: [
+        "Retry the request.",
+        "If this persists, switch OPENAI_MODEL to a model that supports JSON mode.",
+      ],
+    };
+  }
 }
 
 export async function POST(request: Request) {
@@ -199,52 +381,39 @@ export async function POST(request: Request) {
     }
   }
 
-  if (candidates.length === 0) {
-    const response: ChatResponse = {
-      answer:
-        "I could not find a strong facility match for that request in the current dataset.",
-      reasoning: unique([
-        ...reasoning,
-        "No candidate facility passed the current capability + overlay + location constraints.",
-      ]),
-      callToAction: unique([
-        ...callToAction,
-        "Relax one filter (overlay or location) and retry.",
-        "Trigger manual verification to fill capability gaps for this pathway.",
-      ]).slice(0, 6),
-    };
-    return NextResponse.json(response);
+  // Agentic mode: use OpenAI to synthesize recommendations with evidence-first citations.
+  // If unavailable, fall back to deterministic summarization.
+  const agentResponse = await callOpenAI({
+    question: payload.message,
+    selectedOverlay: payload.selectedOverlay,
+    location,
+    candidates,
+  }).catch(() => null);
+
+  if (!agentResponse) {
+    return NextResponse.json(
+      deterministicFallback({
+        payload,
+        message,
+        needsCSection,
+        needsFootSurgery,
+        needsInfectious,
+        needsOxygen,
+        asksRisk,
+        asksIngest,
+        location,
+        candidates,
+        reasoning,
+        callToAction,
+      }),
+    );
   }
 
-  const topCandidates = candidates.slice(0, 3);
-  const candidateList = topCandidates.map((facility) => `${facility.name} (${facility.city})`).join(", ");
-
-  if (topCandidates.length > 0) {
-    callToAction.push(...topCandidates[0].callToAction.slice(0, 2));
-  }
-
-  if (callToAction.length === 0) {
-    callToAction.push("Generate a referral plan: stabilization center -> definitive care -> follow-up clinic.");
-  }
-
-  const intentLabel = needsCSection
-    ? "emergency C-section"
-    : needsFootSurgery
-      ? "foot surgery"
-      : needsInfectious
-        ? "infectious-disease support"
-        : asksRisk
-          ? "risk triage"
-          : "referral planning";
-
-  const locationLabel = location ? ` near ${toTitle(location.name)}` : "";
-  const answer = `Best current ${intentLabel} options${locationLabel}: ${candidateList}.`;
-
-  const response: ChatResponse = {
-    answer,
-    reasoning: unique(reasoning),
-    callToAction: unique(callToAction).slice(0, 6),
+  // Preserve some local guardrail reasoning in addition to LLM output.
+  const merged: ChatResponse = {
+    answer: agentResponse.answer,
+    reasoning: unique([...reasoning, ...agentResponse.reasoning]).slice(0, 10),
+    callToAction: unique([...callToAction, ...agentResponse.callToAction]).slice(0, 8),
   };
-
-  return NextResponse.json(response);
+  return NextResponse.json(merged);
 }

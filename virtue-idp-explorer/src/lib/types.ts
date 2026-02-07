@@ -58,6 +58,7 @@ export type ChatRequest = {
     hasOxygenSupply: boolean;
     hasInfectiousDiseaseCapability: boolean;
     callToAction: string[];
+    claims: FacilityClaim[];
   }>;
 };
 

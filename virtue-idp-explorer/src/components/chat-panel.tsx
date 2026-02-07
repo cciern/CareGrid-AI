@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { matchesOverlay } from "@/lib/risk";
 import type { ChatResponse, FacilityRecord, OverlayKey } from "@/lib/types";
 
 type ChatMessage = {
@@ -21,6 +22,72 @@ const defaultAssistantMessage: ChatMessage = {
   text: "Ask me for referral priorities, risky facilities, or next steps for Virtue Foundation.",
 };
 
+const KNOWN_LOCATIONS: Array<{ name: string; lat: number; lng: number }> = [
+  { name: "tema", lat: 5.6698, lng: 0.0166 },
+  { name: "accra", lat: 5.6037, lng: -0.187 },
+  { name: "tamale", lat: 9.407, lng: -0.853 },
+  { name: "akatsi", lat: 6.115, lng: 0.803 },
+];
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const r = 6371;
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRadians(lat2 - lat1);
+  const dLng = toRadians(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function detectLocation(message: string) {
+  for (const location of KNOWN_LOCATIONS) {
+    if (message.includes(location.name)) return location;
+  }
+  return null;
+}
+
+function hasAny(message: string, terms: string[]): boolean {
+  return terms.some((term) => message.includes(term));
+}
+
+function selectFacilitiesForChat(
+  facilities: FacilityRecord[],
+  selectedOverlay: OverlayKey,
+  message: string,
+): FacilityRecord[] {
+  const lower = message.toLowerCase();
+  const location = detectLocation(lower);
+  const asksRisk = hasAny(lower, ["risk", "risky", "suspicious", "anomaly", "desert"]);
+  const needsCSection = hasAny(lower, ["c-section", "c section", "cesarean", "caesarean", "obstetric", "maternity"]);
+  const needsOxygen = hasAny(lower, ["oxygen", "ventilator", "icu", "lifesaving", "life saving"]);
+  const needsInfectious = hasAny(lower, ["infectious", "hiv", "aids", "art"]);
+  const needsFootSurgery =
+    hasAny(lower, ["foot surgery", "feet surgery", "podiatry", "orthopedic", "orthopaedic", "ankle"]) ||
+    ((lower.includes("foot") || lower.includes("feet") || lower.includes("ankle")) && lower.includes("surgery"));
+
+  let candidates = facilities.filter((facility) => matchesOverlay(facility, selectedOverlay));
+
+  if (needsCSection) candidates = candidates.filter((facility) => facility.hasCSection);
+  if (needsOxygen) candidates = candidates.filter((facility) => facility.hasOxygenSupply);
+  if (needsInfectious) candidates = candidates.filter((facility) => facility.hasInfectiousDiseaseCapability);
+  if (needsFootSurgery) {
+    candidates = candidates.filter((facility) => facility.facilityTypeId !== "dentist" && facility.facilityTypeId !== "pharmacy");
+  }
+
+  if (location) {
+    candidates = [...candidates].sort(
+      (a, b) => haversineKm(location.lat, location.lng, a.lat, a.lng) - haversineKm(location.lat, location.lng, b.lat, b.lng),
+    );
+  } else if (asksRisk) {
+    candidates = [...candidates].sort((a, b) => b.riskScore - a.riskScore);
+  } else {
+    candidates = [...candidates].sort((a, b) => a.riskScore - b.riskScore);
+  }
+
+  return candidates.slice(0, 60);
+}
+
 export function ChatPanel({ facilities, selectedOverlay }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([defaultAssistantMessage]);
   const [input, setInput] = useState("");
@@ -35,13 +102,14 @@ export function ChatPanel({ facilities, selectedOverlay }: ChatPanelProps) {
     setMessages((prev) => [...prev, { role: "user", text }]);
 
     try {
+      const facilitiesForChat = selectFacilitiesForChat(facilities, selectedOverlay, text);
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
           selectedOverlay,
-          facilities: facilities.map((facility) => ({
+          facilities: facilitiesForChat.map((facility) => ({
             id: facility.id,
             name: facility.name,
             city: facility.city,
@@ -55,6 +123,7 @@ export function ChatPanel({ facilities, selectedOverlay }: ChatPanelProps) {
             hasOxygenSupply: facility.hasOxygenSupply,
             hasInfectiousDiseaseCapability: facility.hasInfectiousDiseaseCapability,
             callToAction: facility.callToAction,
+            claims: facility.claims.slice(0, 8),
           })),
         }),
       });
