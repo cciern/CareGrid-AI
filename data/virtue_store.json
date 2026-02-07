@@ -1,0 +1,516 @@
+{
+  "raw_records": {
+    "api_row_1": {
+      "row_id": "api_row_1",
+      "source_url": "https://facebook.com/high-risk-api",
+      "name": "API High Risk Hospital",
+      "organization_type": "facility",
+      "pk_unique_id": "api_1",
+      "content_table_id": "ct_1",
+      "phone_numbers": [
+        "+233500020001"
+      ],
+      "official_website": null,
+      "websites": [],
+      "description": null,
+      "address_city": "Accra",
+      "address_state_or_region": "Greater Accra",
+      "address_country": "Ghana",
+      "specialties": [],
+      "procedure": [],
+      "equipment": [],
+      "capability": [
+        "Provides emergency surgery and ICU services"
+      ]
+    },
+    "row_000001": {
+      "row_id": "row_000001",
+      "source_url": "file:///tmp/virtue_doc_test.txt",
+      "name": "Demo Hospital provides oxygen and emergency surgery.",
+      "organization_type": "facility",
+      "pk_unique_id": null,
+      "content_table_id": null,
+      "phone_numbers": [],
+      "official_website": null,
+      "websites": [],
+      "description": null,
+      "address_city": null,
+      "address_state_or_region": null,
+      "address_country": null,
+      "specialties": [],
+      "procedure": [
+        "Demo Hospital provides oxygen and emergency surgery."
+      ],
+      "equipment": [
+        "Demo Hospital provides oxygen and emergency surgery."
+      ],
+      "capability": [
+        "Demo Hospital provides oxygen and emergency surgery."
+      ]
+    }
+  },
+  "canonical_facilities": {
+    "facility_000004": {
+      "canonical_id": "facility_000004",
+      "name": "API High Risk Hospital",
+      "organization_type": "facility",
+      "city": "Accra",
+      "state_or_region": "Greater Accra",
+      "country": "Ghana",
+      "phone_numbers": [
+        "+233500020001"
+      ],
+      "source_rows": [
+        "api_row_1"
+      ]
+    },
+    "facility_000005": {
+      "canonical_id": "facility_000005",
+      "name": "Demo Hospital provides oxygen and emergency surgery.",
+      "organization_type": "facility",
+      "city": null,
+      "state_or_region": null,
+      "country": null,
+      "phone_numbers": [],
+      "source_rows": [
+        "row_000001"
+      ]
+    }
+  },
+  "row_to_canonical": {
+    "api_row_1": "facility_000004",
+    "row_000001": "facility_000005"
+  },
+  "claims": {
+    "claim_000006": {
+      "claim_id": "claim_000006",
+      "facility_canonical_id": "facility_000004",
+      "claim_type": "capability",
+      "claim_text": "Provides emergency surgery and ICU services",
+      "normalized_term": "provides emergency surgery and icu services",
+      "value": null,
+      "unit": null,
+      "evidence_snippet": "Provides emergency surgery and ICU services",
+      "source_url": "https://facebook.com/high-risk-api",
+      "source_row_id": "api_row_1",
+      "extract_confidence": 0.76
+    },
+    "claim_000007": {
+      "claim_id": "claim_000007",
+      "facility_canonical_id": "facility_000005",
+      "claim_type": "procedure",
+      "claim_text": "Demo Hospital provides oxygen and emergency surgery.",
+      "normalized_term": "demo hospital provides oxygen and emergency surgery.",
+      "value": null,
+      "unit": null,
+      "evidence_snippet": "Demo Hospital provides oxygen and emergency surgery.",
+      "source_url": "file:///tmp/virtue_doc_test.txt",
+      "source_row_id": "row_000001",
+      "extract_confidence": 0.82
+    },
+    "claim_000008": {
+      "claim_id": "claim_000008",
+      "facility_canonical_id": "facility_000005",
+      "claim_type": "equipment",
+      "claim_text": "Demo Hospital provides oxygen and emergency surgery.",
+      "normalized_term": "demo hospital provides oxygen and emergency surgery.",
+      "value": null,
+      "unit": null,
+      "evidence_snippet": "Demo Hospital provides oxygen and emergency surgery.",
+      "source_url": "file:///tmp/virtue_doc_test.txt",
+      "source_row_id": "row_000001",
+      "extract_confidence": 0.8
+    },
+    "claim_000009": {
+      "claim_id": "claim_000009",
+      "facility_canonical_id": "facility_000005",
+      "claim_type": "capability",
+      "claim_text": "Demo Hospital provides oxygen and emergency surgery.",
+      "normalized_term": "demo hospital provides oxygen and emergency surgery.",
+      "value": null,
+      "unit": null,
+      "evidence_snippet": "Demo Hospital provides oxygen and emergency surgery.",
+      "source_url": "file:///tmp/virtue_doc_test.txt",
+      "source_row_id": "row_000001",
+      "extract_confidence": 0.76
+    }
+  },
+  "verifications": {
+    "claim_000006": {
+      "claim_id": "claim_000006",
+      "verification_status": "conflicting",
+      "verification_confidence": 0.342,
+      "suspicion_flags": [
+        "overclaim"
+      ],
+      "contradicting_claim_ids": [],
+      "reasoning": [
+        "Base extraction confidence=0.76",
+        "Source trust weight=0.45 from domain=facebook.com",
+        "High-acuity claim lacks corroborating procedure/equipment/specialty evidence",
+        "Marked suspicious due to one or more risk flags",
+        "Risk impact score=38.0"
+      ],
+      "risk_tags": [
+        "lifesaving"
+      ],
+      "risk_impact_score": 38.0,
+      "verified_at": "2026-02-07T20:38:17.285915Z"
+    },
+    "claim_000007": {
+      "claim_id": "claim_000007",
+      "verification_status": "unverifiable",
+      "verification_confidence": 0.41,
+      "suspicion_flags": [],
+      "contradicting_claim_ids": [],
+      "reasoning": [
+        "Base extraction confidence=0.82",
+        "Source trust weight=0.50 from domain=",
+        "Marked unverifiable because confidence < 0.45",
+        "Risk impact score=44.0"
+      ],
+      "risk_tags": [
+        "lifesaving",
+        "oxygen_supply"
+      ],
+      "risk_impact_score": 44.0,
+      "verified_at": "2026-02-07T20:38:17.285915Z"
+    },
+    "claim_000008": {
+      "claim_id": "claim_000008",
+      "verification_status": "unverifiable",
+      "verification_confidence": 0.4,
+      "suspicion_flags": [],
+      "contradicting_claim_ids": [],
+      "reasoning": [
+        "Base extraction confidence=0.80",
+        "Source trust weight=0.50 from domain=",
+        "Marked unverifiable because confidence < 0.45",
+        "Risk impact score=44.0"
+      ],
+      "risk_tags": [
+        "lifesaving",
+        "oxygen_supply"
+      ],
+      "risk_impact_score": 44.0,
+      "verified_at": "2026-02-07T20:38:17.285915Z"
+    },
+    "claim_000009": {
+      "claim_id": "claim_000009",
+      "verification_status": "unverifiable",
+      "verification_confidence": 0.38,
+      "suspicion_flags": [],
+      "contradicting_claim_ids": [],
+      "reasoning": [
+        "Base extraction confidence=0.76",
+        "Source trust weight=0.50 from domain=",
+        "Marked unverifiable because confidence < 0.45",
+        "Risk impact score=44.0"
+      ],
+      "risk_tags": [
+        "lifesaving",
+        "oxygen_supply"
+      ],
+      "risk_impact_score": 44.0,
+      "verified_at": "2026-02-07T20:38:17.285915Z"
+    }
+  },
+  "readiness_profiles": {
+    "facility_000004": {
+      "facility_canonical_id": "facility_000004",
+      "specialties_verified": [],
+      "capabilities_verified": [],
+      "critical_capability_score": 0.0,
+      "data_completeness_score": 1.0,
+      "risk_score": 59.0,
+      "risk_level": "medium",
+      "risk_reasoning": [
+        "Uncertain claim ratio=1.00 contributed 35.0 risk points.",
+        "Data completeness score=1.00 contributed 0.0 risk points.",
+        "No oxygen-supply evidence found; added 14.0 risk points.",
+        "Lifesaving capability claims uncertain (1); added 10.0 risk points."
+      ],
+      "call_to_action": [
+        "Run targeted oxygen supply verification call this month.",
+        "Escalate lifesaving capability claims to priority clinical review."
+      ],
+      "claim_reasoning": {
+        "claim_000006": [
+          "Claim: Provides emergency surgery and ICU services",
+          "Status: suspicious",
+          "Confidence: 0.34",
+          "Risk impact: 38.0",
+          "Base extraction confidence=0.76",
+          "Source trust weight=0.45 from domain=facebook.com",
+          "High-acuity claim lacks corroborating procedure/equipment/specialty evidence",
+          "Marked suspicious due to one or more risk flags"
+        ]
+      },
+      "last_verified_at": "2026-02-07T20:38:17.286355Z"
+    },
+    "facility_000005": {
+      "facility_canonical_id": "facility_000005",
+      "specialties_verified": [],
+      "capabilities_verified": [],
+      "critical_capability_score": 0.0,
+      "data_completeness_score": 0.25,
+      "risk_score": 92.0,
+      "risk_level": "high",
+      "risk_reasoning": [
+        "Uncertain claim ratio=1.00 contributed 35.0 risk points.",
+        "Data completeness score=0.25 contributed 15.0 risk points.",
+        "Oxygen-supply claims uncertain (3); added 24.0 risk points.",
+        "Lifesaving capability claims uncertain (3); added 18.0 risk points."
+      ],
+      "call_to_action": [
+        "Run targeted oxygen supply verification call this month.",
+        "Escalate lifesaving capability claims to priority clinical review."
+      ],
+      "claim_reasoning": {
+        "claim_000007": [
+          "Claim: Demo Hospital provides oxygen and emergency surgery.",
+          "Status: unverifiable",
+          "Confidence: 0.41",
+          "Risk impact: 44.0",
+          "Base extraction confidence=0.82",
+          "Source trust weight=0.50 from domain=",
+          "Marked unverifiable because confidence < 0.45",
+          "Risk impact score=44.0"
+        ],
+        "claim_000008": [
+          "Claim: Demo Hospital provides oxygen and emergency surgery.",
+          "Status: unverifiable",
+          "Confidence: 0.40",
+          "Risk impact: 44.0",
+          "Base extraction confidence=0.80",
+          "Source trust weight=0.50 from domain=",
+          "Marked unverifiable because confidence < 0.45",
+          "Risk impact score=44.0"
+        ],
+        "claim_000009": [
+          "Claim: Demo Hospital provides oxygen and emergency surgery.",
+          "Status: unverifiable",
+          "Confidence: 0.38",
+          "Risk impact: 44.0",
+          "Base extraction confidence=0.76",
+          "Source trust weight=0.50 from domain=",
+          "Marked unverifiable because confidence < 0.45",
+          "Risk impact score=44.0"
+        ]
+      },
+      "last_verified_at": "2026-02-07T20:38:17.286355Z"
+    }
+  },
+  "desert_cells": {
+    "desert_000016": {
+      "geo_cell_id": "Greater Accra:emergencyMedicine",
+      "specialty": "emergencyMedicine",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000017": {
+      "geo_cell_id": "Greater Accra:generalSurgery",
+      "specialty": "generalSurgery",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000018": {
+      "geo_cell_id": "Greater Accra:gynecologyAndObstetrics",
+      "specialty": "gynecologyAndObstetrics",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000019": {
+      "geo_cell_id": "Greater Accra:pediatrics",
+      "specialty": "pediatrics",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000020": {
+      "geo_cell_id": "Greater Accra:internalMedicine",
+      "specialty": "internalMedicine",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000021": {
+      "geo_cell_id": "unknown:emergencyMedicine",
+      "specialty": "emergencyMedicine",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000022": {
+      "geo_cell_id": "unknown:generalSurgery",
+      "specialty": "generalSurgery",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000023": {
+      "geo_cell_id": "unknown:gynecologyAndObstetrics",
+      "specialty": "gynecologyAndObstetrics",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000024": {
+      "geo_cell_id": "unknown:pediatrics",
+      "specialty": "pediatrics",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    },
+    "desert_000025": {
+      "geo_cell_id": "unknown:internalMedicine",
+      "specialty": "internalMedicine",
+      "demand_proxy_score": 1.0,
+      "supply_confidence_score": 0.0,
+      "desert_severity": 1.0,
+      "nearest_verified_facilities": []
+    }
+  },
+  "recommendations": {},
+  "traces": {},
+  "voice_runs": {
+    "run_000001": {
+      "run_id": "run_000001",
+      "manual_trigger": true,
+      "timezone": "Africa/Accra",
+      "created_at": "2026-02-07T20:17:33.186601Z",
+      "selected_claim_ids": [
+        "claim_000001"
+      ],
+      "task_ids": [
+        "task_000001"
+      ]
+    },
+    "run_000002": {
+      "run_id": "run_000002",
+      "manual_trigger": true,
+      "timezone": "Africa/Accra",
+      "created_at": "2026-02-07T20:38:17.290499Z",
+      "selected_claim_ids": [
+        "claim_000006"
+      ],
+      "task_ids": [
+        "task_000002"
+      ]
+    }
+  },
+  "voice_tasks": {
+    "task_000001": {
+      "task_id": "task_000001",
+      "run_id": "run_000001",
+      "facility_canonical_id": "facility_000001",
+      "claim_ids": [
+        "claim_000001"
+      ],
+      "priority": "high",
+      "contact_number": "+233500020001",
+      "script": "Disclosure: We are verifying healthcare capability data for monthly quality assurance with human review.\nCan you confirm that this is API High Risk Hospital?\nPlease confirm whether your facility currently provides: Provides emergency surgery and ICU services\nDo you consent to this verification record being used for healthcare coordination?",
+      "evidence_refs": [
+        "claim:claim_000001"
+      ],
+      "status": "completed",
+      "retry_count": 0,
+      "max_retries": 2,
+      "created_at": "2026-02-07T20:17:33.186601Z"
+    },
+    "task_000002": {
+      "task_id": "task_000002",
+      "run_id": "run_000002",
+      "facility_canonical_id": "facility_000004",
+      "claim_ids": [
+        "claim_000006"
+      ],
+      "priority": "high",
+      "contact_number": "+233500020001",
+      "script": "Disclosure: We are verifying healthcare capability data for monthly quality assurance with human review.\nCan you confirm that this is API High Risk Hospital?\nPlease confirm whether your facility currently provides: Provides emergency surgery and ICU services\nDo you consent to this verification record being used for healthcare coordination?",
+      "evidence_refs": [
+        "claim:claim_000006"
+      ],
+      "status": "completed",
+      "retry_count": 0,
+      "max_retries": 2,
+      "created_at": "2026-02-07T20:38:17.290499Z"
+    }
+  },
+  "voice_call_results": {
+    "call_000001": {
+      "call_id": "call_000001",
+      "task_id": "task_000001",
+      "started_at": "2026-02-07T20:17:33.195451Z",
+      "ended_at": "2026-02-07T20:17:33.195454Z",
+      "outcome": "completed",
+      "transcript": "No, we do not provide emergency surgery currently",
+      "audio_uri": null,
+      "agent_confidence": 0.9
+    },
+    "call_000002": {
+      "call_id": "call_000002",
+      "task_id": "task_000002",
+      "started_at": "2026-02-07T20:38:17.296339Z",
+      "ended_at": "2026-02-07T20:38:17.296340Z",
+      "outcome": "completed",
+      "transcript": "No, we do not provide emergency surgery currently",
+      "audio_uri": null,
+      "agent_confidence": 0.9
+    }
+  },
+  "voice_proposals": {
+    "proposal_000001": {
+      "proposal_id": "proposal_000001",
+      "claim_id": "claim_000001",
+      "proposed_status": "conflicting",
+      "rationale": "Call transcript indicates capability mismatch or unresolved evidence",
+      "supporting_call_ids": [
+        "call_000001"
+      ],
+      "status": "resolved",
+      "created_at": "2026-02-07T20:17:33.195477Z"
+    },
+    "proposal_000002": {
+      "proposal_id": "proposal_000002",
+      "claim_id": "claim_000006",
+      "proposed_status": "conflicting",
+      "rationale": "Call transcript indicates capability mismatch or unresolved evidence",
+      "supporting_call_ids": [
+        "call_000002"
+      ],
+      "status": "resolved",
+      "created_at": "2026-02-07T20:38:17.296354Z"
+    }
+  },
+  "reviewer_decisions": {
+    "decision_000001": {
+      "decision_id": "decision_000001",
+      "proposal_id": "proposal_000001",
+      "reviewer_id": "rev_api",
+      "decision": "approve",
+      "comment": "validated",
+      "decided_at": "2026-02-07T20:17:33.201125Z"
+    },
+    "decision_000002": {
+      "decision_id": "decision_000002",
+      "proposal_id": "proposal_000002",
+      "reviewer_id": "rev_api",
+      "decision": "approve",
+      "comment": "validated",
+      "decided_at": "2026-02-07T20:38:17.299271Z"
+    }
+  }
+}

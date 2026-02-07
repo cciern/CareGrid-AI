@@ -1,0 +1,7 @@
+specialty,procedure_term,compatibility_score,risk_penalty_if_mismatch,rationale
+dentistry,root canal,0.99,20,Root canal is core dental care
+podiatry,root canal,0.05,25,Foot care specialty should not perform dental root canal
+gynecologyandobstetrics,c-section,0.99,20,C-section aligns with obstetric specialty
+familymedicine,c-section,0.15,22,Primary care specialty is generally not definitive C-section provider
+emergencymedicine,trauma stabilization,0.95,18,Emergency medicine aligns with trauma stabilization
+ophthalmology,dialysis,0.05,25,Eye specialty should not claim dialysis capability
